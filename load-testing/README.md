@@ -40,7 +40,7 @@ Requires stable server endpoints, WebSocket message behavior, instance identific
 
 ## Current scenarios and how to run them
 
-`http.js` alternates ordinary static requests with health checks and records backend counts using the `X-ScaleSocket-Instance` header. `websocket.js` opens a connection, sends one JSON echo, checks the returned payload and instance ID, holds the session open for two seconds by default, and closes the connection. Set `SESSION_HOLD_MS` to change the WebSocket hold time. Both scripts provide `smoke`, `comparison`, `ramp`, `sustained`, and `stress` profiles; smoke is the default. The comparison profile ramps to 20 VUs and holds for 30 seconds. The sustained profile holds 25 VUs for five minutes after ramp-up. These are initial workloads, not workload models for the reference targets.
+`http.js` alternates ordinary static requests with health checks and records backend counts using the `X-ScaleSocket-Instance` header. `websocket.js` opens a connection, sends one JSON echo, checks the returned payload and instance ID, holds the session open, and closes it. `SESSION_HOLD_MS` accepts one duration or a comma-separated cycle of durations, such as `5000,15000,30000`. Both scripts provide `smoke`, `comparison`, `ramp`, `sustained`, and `stress` profiles; smoke is the default. The comparison profile ramps to 20 VUs and holds for 30 seconds. The sustained profile holds 25 VUs for five minutes after ramp-up. These are initial workloads, not workload models for the reference targets.
 
 Install k6 and record the output of `k6 version`, then run from the repository root:
 
@@ -68,7 +68,9 @@ docker run --rm -i --network scalesocket_backend -v "${loadTestingPath}:/scripts
 
 This pins the runner at k6 `0.56.0`; record a different chosen version if the image is updated. The profile can be selected with `-e PROFILE=comparison` or another profile name. For a WebSocket policy comparison, use the same `SESSION_HOLD_MS` value for each run; 30000 ms matches the 30 second steady portion of the comparison profile.
 
-The low-load smoke results are recorded in [results/smoke-2026-12-24.md](results/smoke-2026-12-24.md). An initial four-replica round-robin versus least-connections comparison is recorded in [results/policy-comparison-2026-12-24.md](results/policy-comparison-2026-12-24.md). It is one 20-VU run per policy, with uniform WebSocket session lifetimes; it does not establish a performance winner or capacity. Keep future run summaries with environment and command details, and avoid committing large raw telemetry unless it is needed for analysis.
+Run the full local baseline matrix from PowerShell with `./load-testing/compare-topologies.ps1`. It tests one backend, four backends with round-robin, and four with least-connections; each topology gets the same HTTP and varied-lifetime WebSocket profiles. The script temporarily stops unused backends for the single-server case, samples container resources, writes a dated report under `results/`, and restores the four-server round-robin stack. PowerShell 7 in WSL can run the same script with `pwsh ./load-testing/compare-topologies.ps1` when Docker Desktop integration is enabled.
+
+The initial matrix is recorded in [results/topology-comparison-2026-12-24.md](results/topology-comparison-2026-12-24.md), and the repeat plus timing comparison are in [results/topology-comparison-2026-12-24-232020.md](results/topology-comparison-2026-12-24-232020.md). These are two single-run passes per topology at up to 20 VUs, not capacity results. The earlier smoke and policy results remain in [results/smoke-2026-12-24.md](results/smoke-2026-12-24.md) and [results/policy-comparison-2026-12-24.md](results/policy-comparison-2026-12-24.md). Higher-load runs and more repetitions are still required for conclusions.
 
 ## Inputs and outputs
 
@@ -124,7 +126,9 @@ These are experimental targets and may be incompatible with one another for a pa
 - [x] Add gradual ramp and five-minute sustained profiles.
 - [ ] Add separate stress and optional soak runs.
 - [x] Capture latency percentiles, throughput, and failures for low-load smoke runs.
-- [ ] Retain and summarize CPU and memory samples alongside load runs.
+- [x] Retain and summarize CPU and memory samples alongside the initial baseline runs.
 - [x] Compare both NGINX policies under the same initial four-replica workload.
-- [ ] Compare one versus four replicas under a consistent workload.
-- [ ] Record only observed results, conditions, and trade-offs.
+- [x] Compare one versus four replicas under the same initial workload.
+- [x] Repeat the initial topology matrix and record run-to-run timing variation.
+- [ ] Repeat enough times under stable host conditions to estimate meaningful variance.
+- [x] Record only observed results, conditions, and trade-offs.

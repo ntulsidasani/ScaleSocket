@@ -122,11 +122,13 @@ SQLite supports concurrent readers but serializes writes. Four processes opening
 
 ## Implementation checklist
 
-- [ ] Agree on port, routes, health semantics, message format, and configuration names.
-- [ ] Implement and validate the native HTTP server.
-- [ ] Add asynchronous, traversal-safe static serving and MIME types.
-- [ ] Add WebSocket upgrade, connection tracking, heartbeat, and cleanup.
-- [ ] Decide SQLite placement and write ownership for four replicas.
-- [ ] Add schema, prepared queries, bounded busy handling, and restart checks.
-- [ ] Add request logging, instance identity, errors, and graceful shutdown.
-- [ ] Document measured behavior and known limits for downstream modules.
+- [x] Agree on port, routes, health semantics, message format, and configuration names.
+- [x] Implement the native HTTP server, routes, and health endpoint.
+- [x] Add asynchronous, traversal-safe static serving and MIME types.
+- [x] Add WebSocket upgrade, connection tracking, heartbeat, and cleanup.
+- [x] Decide on separate per-replica SQLite files and write ownership.
+- [x] Add schema, prepared queries, and bounded busy handling.
+- [ ] Verify SQLite persistence across container restart.
+- [x] Add request logging, instance identity, error handling, and graceful shutdown.
+- [ ] Inspect shutdown/error logs and verify all server edge cases.
+- [x] Document observed smoke behavior and known limits for downstream modules.

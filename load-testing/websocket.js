@@ -10,7 +10,13 @@ const instanceCounters = {
   server4: new Counter('websocket_echo_server4'),
 };
 const baseUrl = (__ENV.WS_URL || 'ws://localhost:8080/ws');
-const sessionHoldMs = Number(__ENV.SESSION_HOLD_MS || 2000);
+const sessionHoldDurationsMs = (__ENV.SESSION_HOLD_MS || '2000')
+  .split(',')
+  .map((duration) => Number(duration.trim()));
+
+if (sessionHoldDurationsMs.some((duration) => !Number.isFinite(duration) || duration < 1)) {
+  throw new Error('SESSION_HOLD_MS must be a positive number or a comma-separated list of positive numbers.');
+}
 const profiles = {
   smoke: [{ duration: '10s', target: 1 }],
   ramp: [
@@ -60,6 +66,7 @@ export const options = {
 };
 
 export default function () {
+  const sessionHoldMs = sessionHoldDurationsMs[(__VU + __ITER) % sessionHoldDurationsMs.length];
   const response = ws.connect(baseUrl, {}, (socket) => {
     socket.on('open', () => {
       socket.send(JSON.stringify({ type: 'echo', data: 'k6-validation' }));

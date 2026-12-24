@@ -123,4 +123,4 @@ Compose creates a private network and registers service names in its internal DN
 - [x] Add health checks and restart policies.
 - [ ] Set realistic resource limits.
 - [x] Verify build, startup, backend loss/recovery, and shutdown behavior.
-- [ ] Record local resource use before load tests.
+- [x] Record container CPU and memory samples alongside the initial local baseline runs.

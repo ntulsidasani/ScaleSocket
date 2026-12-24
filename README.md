@@ -230,7 +230,7 @@ These are experimental targets, not guaranteed results. The count of virtual use
 
 ## Current development status
 
-**Local stack, k6 smoke scenarios, and an initial policy comparison are implemented.** The Docker image builds and all four replicas plus NGINX start healthy. HTTP requests reached each backend evenly in a 40-request sample; requests avoided a stopped backend, which recovered after restart. The k6 HTTP and WebSocket smoke profiles pass. One 20-VU run per NGINX policy is recorded in `load-testing/results/`; it found similar results for this uniform workload and is not a performance conclusion. Repeated tests with varied WebSocket lifetimes, retained resource measurements, single-versus-four-replica baselines, resource limits, CI/CD, and Azure deployment remain outstanding.
+**Local stack, k6 scenarios, and two initial topology-matrix passes are complete.** The Docker image builds and all four replicas plus NGINX start healthy. HTTP requests reached each backend evenly in a 40-request sample; requests avoided a stopped backend, which recovered after restart. The k6 HTTP and WebSocket smoke profiles pass. Initial and repeat one-server versus four-server matrices, both NGINX policies, varied WebSocket lifetimes, and retained Docker resource samples are recorded under `load-testing/results/`. The repeated timings moved between runs, so higher-load runs and more repetitions are needed before drawing performance conclusions. Resource limits, broader shutdown/persistence validation, CI/CD, and Azure deployment are still outstanding.
 
 ## Module guides
 

@@ -2,7 +2,7 @@
 
 **Load-balanced WebSocket and static Node.js server**
 
-ScaleSocket is a planned backend engineering project for serving static files and persistent real-time connections from multiple Node.js instances. The proposed stack uses a native Node.js HTTP server, `ws`, SQLite, Docker Compose, and NGINX, with k6 for experiments and an Azure Linux VM as a deployment target. This repository currently contains the project blueprint; the application and infrastructure have not yet been implemented.
+ScaleSocket is a backend engineering project for serving static files and persistent real-time connections from multiple Node.js instances. The planned stack uses a native Node.js HTTP server, `ws`, SQLite, Docker Compose, and NGINX, with k6 for experiments and an Azure Linux VM as a deployment target. The initial native HTTP server, static site, WebSocket endpoint, and per-instance SQLite echo counter are implemented; proxying, container infrastructure, load tests, and deployment remain planned.
 
 ## Problem statement
 
@@ -31,7 +31,7 @@ A single server process is straightforward to build but can become a capacity an
 - Local and Azure deployment workflows, health checks, rollback, and resource monitoring.
 - k6 scenarios for ramp-up, sustained load, stress, and comparison runs.
 
-These are planned capabilities; none are claimed as implemented.
+The list describes the intended full system; the initial HTTP, static-serving, WebSocket, and per-instance SQLite slice is implemented so far.
 
 ## Technology stack
 
@@ -125,7 +125,7 @@ ScaleSocket/
 └── README.md
 ```
 
-The module directories currently contain documentation only. Implementation files will be added during later development as specified in each module plan.
+The server module contains the first implementation slice. The other module directories currently contain documentation only; their implementation files will be added during later development as specified in each module plan.
 
 ## Module responsibilities and dependencies
 
@@ -218,7 +218,7 @@ These are experimental targets, not guaranteed results. The count of virtual use
 
 ## Current development status
 
-**Architecture and documentation blueprint complete; application implementation has not started.** This repository setup contains module plans only. No JavaScript application logic, Dockerfile, Compose configuration, NGINX configuration, k6 script, CI/CD workflow, package installation, or Azure resource has been created.
+**Initial server slice implemented.** The server has a native HTTP listener, `/health`, `/stats`, safe static file delivery, a `/ws` JSON echo endpoint with heartbeat cleanup, and a per-instance SQLite echo counter. Docker/Compose, NGINX, k6 scripts, CI/CD, and Azure resources have not been implemented.
 
 ## Module guides
 

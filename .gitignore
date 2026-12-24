@@ -7,13 +7,16 @@
 
 # Node.js development artifacts (for later implementation)
 node_modules/
+.npm-cache/
 npm-debug.log*
 yarn-debug.log*
 
 # SQLite runtime data
 *.sqlite
 *.sqlite3
+*.sqlite-*
 *.db
+*.db-*
 *.db-shm
 *.db-wal
 

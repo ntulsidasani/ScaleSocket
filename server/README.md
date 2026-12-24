@@ -2,7 +2,26 @@
 
 ## Overview and objective
 
-The server module will provide the application process that runs in each Node.js container. It will serve a small static site and HTTP endpoints, accept WebSocket upgrades, record useful request and connection events, expose health, and use SQLite for the persistence needs defined during implementation. Each replica should run the same code and differ only through configuration such as its instance identifier and database location.
+The server module provides the application process. It serves a small static site, health and stats endpoints, WebSocket echo connections, and a per-instance SQLite counter using Node.js's native HTTP module. Broader operational behavior remains planned. Each replica should run the same code and differ through configuration such as its instance identifier and database location.
+
+## Current implementation and use
+
+The implementation is in `src/server.js`, with static assets in `public/`. It requires Node.js and the `ws` package.
+
+From this directory, run `npm install` once, then `npm start`. The server listens on `0.0.0.0:3000` by default. Configure it with:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `3000` | Listening port (1–65535) |
+| `HOST` | `0.0.0.0` | Listening address |
+| `INSTANCE_ID` | `local` | Identifier returned by health/stats and included in logs/response headers |
+| `DATABASE_PATH` | `data/<instance-id>.sqlite` | SQLite file path; use a distinct file for each server instance |
+
+`GET /health` returns JSON with `status`, `instanceId`, and `activeConnections`. `GET /stats` returns the persisted echo count and the time of the most recent echo for this instance. `GET /` serves the static landing page. `GET` and `HEAD` are supported; other methods return `405`. Static paths are resolved under `public/`, and unknown or out-of-root paths return `404`.
+
+WebSockets connect at `/ws`. Send a JSON text message shaped like `{"type":"echo","data":"hello"}`; the server replies with the same data and its `instanceId`. Each successful echo increments a SQLite counter; message contents are not stored. Invalid JSON and unsupported message types receive a JSON error. Binary messages close with code `1003`. The server pings clients every 30 seconds and removes peers that stop responding. This is local echo behavior; it does not broadcast between server instances.
+
+SQLite uses Node's built-in `node:sqlite` module (Node.js 24.15 or newer). The default database is `data/<instance-id>.sqlite`, with WAL mode and a five-second busy timeout. Use a separate database file per replica; do not mount one writable file into all four containers. The persisted count is local to its instance and is not cluster-wide state.
 
 ## Responsibilities
 
@@ -44,16 +63,18 @@ The NGINX module depends on the server's agreed HTTP and WebSocket paths, health
 
 ## Files to create during actual development
 
-Potential files, created only when implementation begins:
+Implemented files:
 
-- `package.json` and a lockfile for the runtime dependency on `ws` (and a selected SQLite binding if needed).
-- `src/server.js` for process startup and HTTP server wiring.
+- `package.json` with the `npm start` command.
+- `src/server.js` with the native HTTP server, health route, static path handling, WebSocket handling, and request/connection logs.
+- `src/database.js` with SQLite initialization and prepared statements for per-instance echo counts.
+- `public/index.html` and `public/styles.css` for the landing page.
+
+Potential files for later development:
+
 - `src/routes.js` or equivalent for HTTP routing.
-- `src/static.js` for safe static file resolution and MIME handling.
-- `src/websocket.js` for connection and heartbeat lifecycle.
-- `src/database.js` for SQLite initialization and data access.
 - `src/logger.js` for consistent request and lifecycle logs.
-- `public/index.html`, plus any required CSS and browser JavaScript.
+- Browser JavaScript or additional public assets if the demo needs them.
 - Server-focused automated tests and test fixtures, once a test framework is selected.
 
 Keep module boundaries proportional to real responsibilities; do not create files solely to match this list.

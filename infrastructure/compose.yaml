@@ -1,0 +1,91 @@
+name: scalesocket
+
+x-server: &server
+  build:
+    context: ..
+    dockerfile: infrastructure/Dockerfile
+  restart: unless-stopped
+  expose:
+    - "3000"
+  networks:
+    - backend
+  healthcheck:
+    test:
+      - CMD
+      - node
+      - -e
+      - "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+    interval: 10s
+    timeout: 3s
+    retries: 3
+    start_period: 5s
+services:
+  server1:
+    <<: *server
+    environment:
+      INSTANCE_ID: server1
+      DATABASE_PATH: /app/data/scalesocket.sqlite
+    volumes:
+      - server1-data:/app/data
+
+  server2:
+    <<: *server
+    environment:
+      INSTANCE_ID: server2
+      DATABASE_PATH: /app/data/scalesocket.sqlite
+    volumes:
+      - server2-data:/app/data
+
+  server3:
+    <<: *server
+    environment:
+      INSTANCE_ID: server3
+      DATABASE_PATH: /app/data/scalesocket.sqlite
+    volumes:
+      - server3-data:/app/data
+
+  server4:
+    <<: *server
+    environment:
+      INSTANCE_ID: server4
+      DATABASE_PATH: /app/data/scalesocket.sqlite
+    volumes:
+      - server4-data:/app/data
+
+  nginx:
+    image: nginx:1.28.0-alpine
+    restart: unless-stopped
+    depends_on:
+      server1:
+        condition: service_healthy
+      server2:
+        condition: service_healthy
+      server3:
+        condition: service_healthy
+      server4:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    volumes:
+      - ${NGINX_CONFIG_FILE:-../nginx/nginx.conf}:/etc/nginx/nginx.conf:ro
+      - ../nginx/proxy.conf:/etc/nginx/includes/proxy.conf:ro
+    networks:
+      - edge
+      - backend
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+networks:
+  edge:
+  backend:
+    internal: true
+
+volumes:
+  server1-data:
+  server2-data:
+  server3-data:
+  server4-data:

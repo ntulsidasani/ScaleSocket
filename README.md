@@ -2,7 +2,7 @@
 
 **Load-balanced WebSocket and static Node.js server**
 
-ScaleSocket is a backend engineering project for serving static files and persistent real-time connections from multiple Node.js instances. The planned stack uses a native Node.js HTTP server, `ws`, SQLite, Docker Compose, and NGINX, with k6 for experiments and an Azure Linux VM as a deployment target. The initial native HTTP server, static site, WebSocket endpoint, and per-instance SQLite echo counter are implemented; proxying, container infrastructure, load tests, and deployment remain planned.
+ScaleSocket is a backend engineering project for serving static files and persistent real-time connections from multiple Node.js instances. The stack uses a native Node.js HTTP server, `ws`, SQLite, Docker Compose, and NGINX, with k6 for experiments and an Azure Linux VM as a deployment target. The server, per-instance SQLite echo counter, Docker Compose stack, and NGINX balancing configurations are implemented; load-test scripts and deployment remain planned.
 
 ## Problem statement
 
@@ -63,15 +63,18 @@ flowchart TB
         S2[Node.js container 2]
         S3[Node.js container 3]
         S4[Node.js container 4]
-        V[(SQLite volume strategy<br/>per-instance or controlled shared experiment)]
+        V1[(server1 SQLite volume)]
+        V2[(server2 SQLite volume)]
+        V3[(server3 SQLite volume)]
+        V4[(server4 SQLite volume)]
         N --> S1
         N --> S2
         N --> S3
         N --> S4
-        S1 -. configured persistence .-> V
-        S2 -. configured persistence .-> V
-        S3 -. configured persistence .-> V
-        S4 -. configured persistence .-> V
+        S1 -.-> V1
+        S2 -.-> V2
+        S3 -.-> V3
+        S4 -.-> V4
       end
       M[VM and container resource monitoring]
     end
@@ -81,7 +84,7 @@ flowchart TB
     G[GitHub Actions CI/CD] -. build, validate, deploy versioned release .-> Azure
 ```
 
-The diagram shows a planned architecture, not deployed resources. The database volume line represents a decision still to be made: per-instance files isolate writes but do not share state; one shared SQLite file can contend because SQLite serializes writers and shared-volume locking behavior must be verified. A future requirement for reliable high-volume shared writes may require revisiting the database design.
+The diagram shows the current local architecture; it has not yet been run as a container stack. Each replica writes to a separate SQLite volume, so the counters are isolated and are not shared state. A future requirement for reliable shared writes may require revisiting the database design.
 
 NGINX distributes new HTTP requests and WebSocket handshakes to the four containers. An established WebSocket remains attached to the backend selected at upgrade time for its lifetime. NGINX does not migrate it if another instance becomes less busy. A message broadcast to clients connected to different replicas requires an additional inter-instance communication mechanism; local in-process broadcasting alone cannot provide that behavior.
 
@@ -112,20 +115,29 @@ k6 drives controlled experiments against the front door and captures results. Th
 ```text
 ScaleSocket/
 ├── server/
+│   ├── src/              # HTTP, WebSocket, and SQLite modules
+│   ├── public/           # Static landing page
+│   ├── package.json
 │   └── README.md
 ├── nginx/
+│   ├── nginx.conf
+│   ├── nginx.least-connections.conf
+│   ├── proxy.conf
 │   └── README.md
 ├── infrastructure/
+│   ├── Dockerfile
+│   ├── compose.yaml
 │   └── README.md
 ├── load-testing/
 │   └── README.md
 ├── deployment/
 │   └── README.md
+├── .dockerignore
 ├── .gitignore
 └── README.md
 ```
 
-The server module contains the first implementation slice. The other module directories currently contain documentation only; their implementation files will be added during later development as specified in each module plan.
+The server, infrastructure, and NGINX modules have initial implementation files. Load testing and deployment remain documentation-only.
 
 ## Module responsibilities and dependencies
 
@@ -218,7 +230,7 @@ These are experimental targets, not guaranteed results. The count of virtual use
 
 ## Current development status
 
-**Initial server slice implemented.** The server has a native HTTP listener, `/health`, `/stats`, safe static file delivery, a `/ws` JSON echo endpoint with heartbeat cleanup, and a per-instance SQLite echo counter. Docker/Compose, NGINX, k6 scripts, CI/CD, and Azure resources have not been implemented.
+**Local stack implemented and smoke-validated.** The Docker image builds and all four replicas plus NGINX start healthy. HTTP requests reached each backend evenly in a 40-request sample; requests avoided a stopped backend, which recovered after restart. A WebSocket echo succeeded through NGINX, and both NGINX policy configurations passed syntax validation. Load testing and controlled policy comparisons, resource limits and measurements, CI/CD, and Azure deployment remain outstanding. These checks are local smoke validation, not performance results.
 
 ## Module guides
 

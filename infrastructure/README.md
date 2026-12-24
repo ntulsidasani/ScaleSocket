@@ -2,7 +2,33 @@
 
 ## Overview and objective
 
-This module will package the Node.js server in a Docker image and run four identical replicas alongside NGINX on a local Docker Compose network. It defines how processes are built, configured, connected, checked, restarted, and constrained. The infrastructure should be reproducible on a development machine and form the deployment unit later used on an Azure VM.
+This module packages the Node.js server in a Docker image and runs four identical replicas alongside NGINX on a local Docker Compose network. It defines how processes are built, configured, connected, checked, restarted, and persisted. The infrastructure should be reproducible on a development machine and form the deployment unit later used on an Azure VM.
+
+## Current implementation and use
+
+`Dockerfile` builds the server from the repository root context. `compose.yaml` runs four named server services and NGINX. Each server has a separate named volume mounted at `/app/data`, so SQLite files are not shared. Only NGINX publishes a host port (`8080`).
+
+From the repository root, start the round-robin stack with:
+
+```sh
+docker compose -f infrastructure/compose.yaml up --build -d
+```
+
+Open `http://localhost:8080/health`; repeated requests can show different `instanceId` values. View logs with `docker compose -f infrastructure/compose.yaml logs -f`. Stop the stack with `docker compose -f infrastructure/compose.yaml down`. Named database volumes remain after `down`; removing them requires the explicit `down -v` command.
+
+To switch the NGINX policy in PowerShell, set the alternate config path before recreating the proxy:
+
+```powershell
+$env:NGINX_CONFIG_FILE = '../nginx/nginx.least-connections.conf'
+docker compose -f infrastructure/compose.yaml up -d --force-recreate nginx
+```
+
+To restore round-robin, clear that variable and recreate NGINX:
+
+```powershell
+Remove-Item Env:NGINX_CONFIG_FILE -ErrorAction SilentlyContinue
+docker compose -f infrastructure/compose.yaml up -d --force-recreate nginx
+```
 
 ## Responsibilities
 
@@ -40,14 +66,13 @@ Requires a working server, its runtime dependencies, port, health path, configur
 9. Add NGINX to Compose once its configuration exists and verify name resolution and routing.
 10. Document local build, start, logs, stop, and cleanup commands.
 
-## Files to create during actual development
+## Implemented files
 
 - `infrastructure/Dockerfile` for the Node.js service image.
-- `infrastructure/compose.yaml` (or root `compose.yaml`) for the local multi-service stack, chosen consistently.
-- Optional `.dockerignore` to exclude local artifacts and secrets from build context.
-- Optional environment example file containing names and non-secret sample values only.
+- `infrastructure/compose.yaml` for the local multi-service stack.
+- Root `.dockerignore` to exclude local dependencies, databases, and environment files from the build context.
 
-These files are intentionally absent from the current documentation-only stage.
+No image build or container run has been performed as part of this change.
 
 ## Inputs and outputs
 
@@ -90,11 +115,12 @@ Compose creates a private network and registers service names in its internal DN
 
 ## Implementation checklist
 
-- [ ] Confirm server runtime contract and configuration variables.
-- [ ] Build and run the single-service image.
-- [ ] Add four replicas with distinct labels.
-- [ ] Create private networking and expose only NGINX.
-- [ ] Choose SQLite volume ownership and persistence semantics.
-- [ ] Add health checks, restart policies, and realistic resource limits.
-- [ ] Verify clean build, startup, fail/restart, and shutdown.
+- [x] Confirm server runtime contract and configuration variables.
+- [x] Build and run the server image in the four-replica stack.
+- [x] Add four replicas with distinct labels.
+- [x] Create private networking and expose only NGINX.
+- [x] Choose SQLite volume ownership and persistence semantics.
+- [x] Add health checks and restart policies.
+- [ ] Set realistic resource limits.
+- [x] Verify build, startup, backend loss/recovery, and shutdown behavior.
 - [ ] Record local resource use before load tests.

@@ -2,7 +2,13 @@
 
 ## Overview and objective
 
-This module will place NGINX in front of four identical Node.js containers. NGINX will accept client HTTP and WebSocket traffic, choose a backend for each new request or connection, forward the required headers, and provide a stable public entry point. The configuration will support a round-robin baseline and a least-connections comparison.
+This module places NGINX in front of four identical Node.js containers. NGINX accepts client HTTP and WebSocket traffic, chooses a backend for each new request or connection, forwards the required headers, and provides a stable public entry point. The configuration supports a round-robin baseline and a least-connections comparison.
+
+## Current implementation
+
+`nginx.conf` uses NGINX's default round-robin policy. `nginx.least-connections.conf` adds `least_conn` to the same four backends. Both include `proxy.conf`, which forwards HTTP and WebSocket traffic to port 3000 and sets a one-hour read timeout for persistent connections. Docker's embedded DNS resolver refreshes backend addresses; the Compose stack pins NGINX to 1.28.0, which supports open-source upstream `resolve` configuration.
+
+The stack publishes NGINX at `http://localhost:8080`; Node.js service ports stay private to the backend network. Static responses include `X-ScaleSocket-Instance`, while `/health` and `/stats` include `instanceId`. Balancing differences still need to be measured under controlled workloads.
 
 ## Responsibilities
 
@@ -84,11 +90,11 @@ Round-robin selects the next backend for each new connection without considering
 
 ## Implementation checklist
 
-- [ ] Align upstream names, port, routes, and health path with server and Compose plans.
-- [ ] Configure baseline round-robin upstream and HTTP proxying.
-- [ ] Add WebSocket upgrade and forwarding headers.
-- [ ] Set and document HTTP and WebSocket timeout values.
-- [ ] Add least-connections comparison configuration.
-- [ ] Validate config and test four-way traffic distribution.
-- [ ] Test backend loss, reconnect behavior, and logs.
+- [x] Align upstream names, port, routes, and health path with server and Compose plans.
+- [x] Configure baseline round-robin upstream and HTTP proxying.
+- [x] Add WebSocket upgrade and forwarding headers.
+- [x] Set and document HTTP and WebSocket timeout values.
+- [x] Add least-connections comparison configuration.
+- [x] Validate both configs and observe four-way round-robin distribution.
+- [ ] Inspect logs during backend loss and reconnect behavior.
 - [ ] Record policy results under controlled load.

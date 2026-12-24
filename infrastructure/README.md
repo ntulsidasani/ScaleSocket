@@ -1,0 +1,100 @@
+# Infrastructure module
+
+## Overview and objective
+
+This module will package the Node.js server in a Docker image and run four identical replicas alongside NGINX on a local Docker Compose network. It defines how processes are built, configured, connected, checked, restarted, and constrained. The infrastructure should be reproducible on a development machine and form the deployment unit later used on an Azure VM.
+
+## Responsibilities
+
+- Create a small, reproducible Dockerfile for the Node.js application.
+- Build and tag the image from the server source and lockfile.
+- Run four server containers from the same image with distinct instance labels.
+- Define an isolated Docker network and service-name communication.
+- Pass configuration through environment variables without committing secrets.
+- Configure persistent storage deliberately for SQLite and logs/data where appropriate.
+- Add health checks, restart policies, and resource limits suitable for available memory/CPU.
+- Run the complete local stack with Docker Compose and support a development workflow.
+
+## Technologies and concepts
+
+Docker images and layers, Dockerfile, Docker Compose, containers, bridge networks and DNS, environment configuration, volumes, health checks, resource constraints, restart behavior, image tags, and process signals.
+
+## Prerequisite knowledge
+
+Basic Linux shell, ports, environment variables, container images, and the server's startup and shutdown behavior. Understand that a container is not automatically a durable storage location.
+
+## Dependencies on other modules
+
+Requires a working server, its runtime dependencies, port, health path, configuration contract, and graceful shutdown. Provides NGINX with four stable service names and a shared network. Deployment transfers the same image/build definitions to the Azure VM. Load testing targets NGINX over the Compose network or host-published port.
+
+## Implementation plan
+
+1. Finalize the server runtime command, port, environment variables, and health endpoint.
+2. Write a Dockerfile that installs only production runtime dependencies and runs as a non-root user where practical.
+3. Build the image and verify a single container starts, serves assets, and exits cleanly.
+4. Define four server services using one image and distinct instance identifiers.
+5. Add a private application network shared by NGINX and server replicas.
+6. Publish only NGINX's intended host port; keep Node.js ports internal to the Compose network.
+7. Decide whether SQLite is per-instance or shared and configure volumes accordingly. Do not accidentally mount one writable SQLite file into all replicas.
+8. Add health checks that reflect application readiness, plus restart policies and conservative resource limits.
+9. Add NGINX to Compose once its configuration exists and verify name resolution and routing.
+10. Document local build, start, logs, stop, and cleanup commands.
+
+## Files to create during actual development
+
+- `infrastructure/Dockerfile` for the Node.js service image.
+- `infrastructure/compose.yaml` (or root `compose.yaml`) for the local multi-service stack, chosen consistently.
+- Optional `.dockerignore` to exclude local artifacts and secrets from build context.
+- Optional environment example file containing names and non-secret sample values only.
+
+These files are intentionally absent from the current documentation-only stage.
+
+## Inputs and outputs
+
+Inputs are server source, dependency lockfile, image build arguments if needed, environment configuration, and persistent volume declarations. Outputs are a versioned image, four running server containers, an NGINX container when integrated, health state, container logs, and persistent data according to the selected policy.
+
+## Docker network communication
+
+Compose creates a private network and registers service names in its internal DNS. NGINX reaches each server using its service name and container port; containers do not need host-published ports to communicate with one another. Clients reach the host-published NGINX port. Publishing every Node.js container port would bypass the intended entry point and make firewall rules harder to reason about.
+
+## Testing and validation
+
+- Build from a clean checkout and start one server container.
+- Inspect image size and verify no `.env`, local database, or unrelated files entered the image.
+- Start four replicas and confirm distinct instance identity and health state.
+- Verify NGINX resolves each backend by service name on the private network.
+- Restart one server and check restart policy and health transition.
+- Test volume persistence and prove the SQLite layout matches the documented concurrency decision.
+- Inspect effective resource limits and observe memory/CPU under representative load.
+- Stop the stack and confirm termination is graceful and data behavior is understood.
+
+## Common mistakes and challenges
+
+- Running as root unnecessarily or copying development artifacts and secrets into an image.
+- Binding the application only to loopback inside the container instead of a reachable interface.
+- Using `localhost` for another container; inside a container it refers to itself.
+- Publishing backend ports publicly despite NGINX being the entry point.
+- Giving all replicas one SQLite file without a concurrency plan.
+- Treating a process-running check as an application-ready check.
+- Setting resource limits below baseline needs and causing restarts or misleading benchmark results.
+- Relying on `depends_on` alone as proof that a backend is ready.
+- Using floating image tags for reproducible deployments.
+
+## Acceptance criteria
+
+- One image starts the same application in four separately identifiable containers.
+- NGINX and servers communicate over a private Compose network by service name.
+- Only the intended public entry point is published.
+- Environment, persistence, health, restart, and resource choices are explicit.
+- A clean local start/stop procedure is documented and repeatable.
+
+## Implementation checklist
+
+- [ ] Confirm server runtime contract and configuration variables.
+- [ ] Build and run the single-service image.
+- [ ] Add four replicas with distinct labels.
+- [ ] Create private networking and expose only NGINX.
+- [ ] Choose SQLite volume ownership and persistence semantics.
+- [ ] Add health checks, restart policies, and realistic resource limits.
+- [ ] Verify clean build, startup, fail/restart, and shutdown.
+- [ ] Record local resource use before load tests.

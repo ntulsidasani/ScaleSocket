@@ -1,0 +1,111 @@
+# Server module
+
+## Overview and objective
+
+The server module will provide the application process that runs in each Node.js container. It will serve a small static site and HTTP endpoints, accept WebSocket upgrades, record useful request and connection events, expose health, and use SQLite for the persistence needs defined during implementation. Each replica should run the same code and differ only through configuration such as its instance identifier and database location.
+
+## Responsibilities
+
+- Create an HTTP server with Node.js's native `http` module and a clear request handler.
+- Route requests, return appropriate status codes, and serve static HTML, CSS, and JavaScript with correct MIME types.
+- Read files asynchronously and avoid blocking the event loop for routine I/O.
+- Attach a `ws` WebSocket server to the HTTP server and handle upgrade requests.
+- Track active connections, heartbeat state, and clean disconnection.
+- Integrate SQLite with explicit schema setup, parameterized queries, and controlled write access.
+- Log request method, path, status, duration, and server instance without logging secrets or message contents by default.
+- Provide a health endpoint and stable instance identification for routing and diagnostics.
+- Handle malformed requests, missing files, socket errors, and process shutdown cleanly.
+- Prevent static path traversal and restrict serving to an explicit public directory.
+
+## Technologies and concepts
+
+Node.js, JavaScript, native HTTP, `ws`, SQLite, asynchronous file APIs, HTTP methods and status codes, MIME types, WebSocket protocol upgrade, TCP connections, event loops, heartbeats, transactions, prepared statements, structured logging, and graceful shutdown.
+
+## Prerequisite knowledge
+
+Basic JavaScript, promises and events, command-line use, HTTP request/response fundamentals, JSON, and basic SQL. Learn the WebSocket handshake and the difference between a persistent connection and an ordinary request before implementing upgrade handling.
+
+## Dependencies on other modules
+
+The NGINX module depends on the server's agreed HTTP and WebSocket paths, health path, and listening port. Infrastructure depends on a configurable port, instance label, database path, and predictable process signal handling. Deployment depends on documented environment variables and health behavior. Load tests depend on stable routes and message semantics. The server can be built and tested locally before any other module is implemented.
+
+## Implementation plan
+
+1. Define configuration values and request/response behavior, including a health route and a simple instance identity.
+2. Build the native HTTP server and verify routing, status codes, and error responses.
+3. Add a small static document tree and asynchronous file delivery with a MIME map.
+4. Normalize and resolve requested paths against the static root; reject traversal, unsupported methods, and directory escapes.
+5. Attach `ws` to the HTTP server and test the upgrade path, message validation, and close behavior.
+6. Add connection tracking and ping/pong heartbeat cleanup; ensure dead peers do not remain counted.
+7. Decide which data must persist, define a minimal SQLite schema, initialize it safely, and use bound parameters.
+8. Add request and lifecycle logging with instance IDs and durations.
+9. Add error boundaries and graceful shutdown that stops accepting work, closes WebSockets, and closes the database.
+10. Validate behavior locally before containerization.
+
+## Files to create during actual development
+
+Potential files, created only when implementation begins:
+
+- `package.json` and a lockfile for the runtime dependency on `ws` (and a selected SQLite binding if needed).
+- `src/server.js` for process startup and HTTP server wiring.
+- `src/routes.js` or equivalent for HTTP routing.
+- `src/static.js` for safe static file resolution and MIME handling.
+- `src/websocket.js` for connection and heartbeat lifecycle.
+- `src/database.js` for SQLite initialization and data access.
+- `src/logger.js` for consistent request and lifecycle logs.
+- `public/index.html`, plus any required CSS and browser JavaScript.
+- Server-focused automated tests and test fixtures, once a test framework is selected.
+
+Keep module boundaries proportional to real responsibilities; do not create files solely to match this list.
+
+## Inputs and outputs
+
+Inputs include HTTP requests, static asset paths, WebSocket upgrades and messages, environment configuration, and application data. Outputs include HTTP status/headers/bodies, WebSocket messages and close events, SQLite reads/writes, health responses, and operational logs. Define message formats and persistence requirements before coding; do not assume that a local broadcast reaches clients on other replicas.
+
+## SQLite across multiple instances
+
+SQLite supports concurrent readers but serializes writes. Four processes opening the same database file on a shared Docker volume can contend for the write lock; SQLite is not a multi-writer network database. A local container filesystem gives each replica a separate database, while a shared network-mounted file can add locking and reliability risks. For this project, first choose and document one of these explicit experiments: per-instance database files for isolated telemetry/state, or a single shared volume only for low-write local demonstrations with a single controlled write path and a tested busy timeout. Do not assume either strategy provides cross-instance application state. If shared durable multi-replica writes become a requirement, revisit the storage choice as a future architectural change rather than hiding contention with retries. Use transactions, short write transactions, prepared statements, bounded busy handling, and observe `SQLITE_BUSY` rates. Never keep a transaction open while waiting on a WebSocket client.
+
+## Testing and validation
+
+- Exercise normal, missing, unsupported-method, malformed, and failure HTTP paths; check status and content type.
+- Request nested static assets and traversal-shaped paths; verify files outside the public root cannot be read.
+- Open multiple WebSockets, exchange messages, close normally, and simulate an unresponsive client to verify heartbeat removal.
+- Confirm active counts return to zero after disconnects and shutdown.
+- Test SQLite initialization, parameter binding, concurrent reads, controlled concurrent writes, restart persistence, and busy/error handling.
+- Verify logs include instance identity and timing without credentials or message bodies.
+- Call the health route during normal operation and while dependencies are unavailable; document what “healthy” means.
+- Test graceful termination with active HTTP and WebSocket clients.
+
+## Common mistakes and challenges
+
+- Concatenating untrusted URL paths directly into filesystem paths.
+- Blocking the event loop with synchronous reads or expensive logging.
+- Treating a successful TCP connection as proof that a WebSocket peer is alive.
+- Forgetting that each established WebSocket stays attached to one backend.
+- Broadcasting only to local clients while implying cluster-wide delivery.
+- Opening one SQLite connection per message or leaving transactions open too long.
+- Sharing a SQLite file across replicas without understanding write locks and volume semantics.
+- Reporting a health check as successful while the process cannot serve requests.
+- Logging message content, tokens, or sensitive query strings.
+- Failing to close sockets and the database when the process receives a termination signal.
+
+## Acceptance criteria
+
+- HTTP routing and static delivery have documented, repeatable expected outcomes.
+- Static path resolution cannot escape the configured public root.
+- WebSocket upgrades, message handling, heartbeat, close, and error paths are observable and clean up connections.
+- SQLite access is parameterized, bounded, and uses the chosen multi-replica strategy explicitly.
+- Health and logs identify the serving instance; shutdown closes resources.
+- No cross-instance broadcast guarantee is claimed without an added inter-instance mechanism.
+
+## Implementation checklist
+
+- [ ] Agree on port, routes, health semantics, message format, and configuration names.
+- [ ] Implement and validate the native HTTP server.
+- [ ] Add asynchronous, traversal-safe static serving and MIME types.
+- [ ] Add WebSocket upgrade, connection tracking, heartbeat, and cleanup.
+- [ ] Decide SQLite placement and write ownership for four replicas.
+- [ ] Add schema, prepared queries, bounded busy handling, and restart checks.
+- [ ] Add request logging, instance identity, errors, and graceful shutdown.
+- [ ] Document measured behavior and known limits for downstream modules.

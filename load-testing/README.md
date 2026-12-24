@@ -38,14 +38,37 @@ Requires stable server endpoints, WebSocket message behavior, instance identific
 9. Repeat runs and report actual values, variance, and failure causes.
 10. Record bottlenecks and trade-offs without treating targets as acceptance guarantees.
 
-## Files to create during actual development
+## Current scenarios and how to run them
 
-- `load-testing/http.js` and `load-testing/websocket.js` for focused scenarios, or one script if the scenarios remain clearly separated.
-- Optional parameter files and shell commands for repeatability.
-- `load-testing/results/` only when actual result files exist; do not commit large raw telemetry unnecessarily.
-- A benchmark report with date, revision, environment, commands, and measured results.
+`http.js` alternates ordinary static requests with health checks and records backend counts using the `X-ScaleSocket-Instance` header. `websocket.js` opens a connection, sends one JSON echo, checks the returned payload and instance ID, holds the session open for two seconds by default, and closes the connection. Set `SESSION_HOLD_MS` to change the WebSocket hold time. Both scripts provide `smoke`, `ramp`, `sustained`, and `stress` profiles; smoke is the default. The sustained profile holds 25 VUs for five minutes after ramp-up. These are initial workloads for functional/load smoke checks, not workload models for the reference targets.
 
-No scripts or fabricated result files are created in this phase.
+Install k6 and record the output of `k6 version`, then run from the repository root:
+
+```sh
+k6 run load-testing/http.js
+k6 run load-testing/websocket.js
+```
+
+Select a profile and target with environment variables:
+
+```sh
+PROFILE=ramp BASE_URL=http://localhost:8080 k6 run load-testing/http.js
+PROFILE=sustained WS_URL=ws://localhost:8080/ws k6 run load-testing/websocket.js
+```
+
+In PowerShell, set the variables with `$env:PROFILE = 'ramp'` and `$env:BASE_URL = 'http://localhost:8080'`, then run `k6 run load-testing/http.js`. Set `WS_URL` for the WebSocket script. For repeatable comparisons, record the k6 version, profile, URL, Compose config, host, and image revision alongside the summary. The scripts enforce correctness, a 1% maximum HTTP failure rate, and initial latency/connection thresholds; revise thresholds only when a workload has an explicit acceptance goal.
+
+If running k6 in Docker Desktop, attach the k6 container to Compose's backend network so it can reach NGINX by its service name. From PowerShell:
+
+```powershell
+$loadTestingPath = (Resolve-Path .\load-testing).Path
+docker run --rm -i --network scalesocket_backend -v "${loadTestingPath}:/scripts:ro" -e BASE_URL=http://nginx grafana/k6:0.56.0 run /scripts/http.js
+docker run --rm -i --network scalesocket_backend -v "${loadTestingPath}:/scripts:ro" -e WS_URL=ws://nginx/ws grafana/k6:0.56.0 run /scripts/websocket.js
+```
+
+This pins the runner at k6 `0.56.0`; record a different chosen version if the image is updated. The profile can be selected with `-e PROFILE=ramp` or another profile name.
+
+The first low-load smoke results are recorded in [results/smoke-2026-12-24.md](results/smoke-2026-12-24.md). They confirm script and route behavior only; no capacity or policy comparison is claimed. Keep future run summaries with environment and command details, and avoid committing large raw telemetry unless it is needed for analysis.
 
 ## Inputs and outputs
 
@@ -95,11 +118,12 @@ These are experimental targets and may be incompatible with one another for a pa
 
 ## Implementation checklist
 
-- [ ] Define workload and success/error semantics.
-- [ ] Record k6 version and create low-load smoke scenarios.
-- [ ] Add HTTP and WebSocket test paths.
-- [ ] Add gradual ramp and five-minute sustained run.
+- [x] Define initial workload and success/error semantics.
+- [x] Record k6 version and run low-load smoke scenarios.
+- [x] Add HTTP and WebSocket test paths.
+- [x] Add gradual ramp and five-minute sustained profiles.
 - [ ] Add separate stress and optional soak runs.
-- [ ] Capture percentiles, throughput, failures, CPU, and memory.
+- [x] Capture latency percentiles, throughput, and failures for low-load smoke runs.
+- [ ] Capture CPU and memory alongside load runs.
 - [ ] Compare one/four replicas and both NGINX policies consistently.
 - [ ] Record only observed results, conditions, and trade-offs.

@@ -230,7 +230,7 @@ These are experimental targets, not guaranteed results. The count of virtual use
 
 ## Current development status
 
-**Local stack implemented and smoke-validated.** The Docker image builds and all four replicas plus NGINX start healthy. HTTP requests reached each backend evenly in a 40-request sample; requests avoided a stopped backend, which recovered after restart. A WebSocket echo succeeded through NGINX, and both NGINX policy configurations passed syntax validation. Load testing and controlled policy comparisons, resource limits and measurements, CI/CD, and Azure deployment remain outstanding. These checks are local smoke validation, not performance results.
+**Local stack and initial k6 smoke scenarios implemented.** The Docker image builds and all four replicas plus NGINX start healthy. HTTP requests reached each backend evenly in a 40-request sample; requests avoided a stopped backend, which recovered after restart. A WebSocket echo succeeded through NGINX, and both NGINX policy configurations passed syntax validation. The k6 HTTP and WebSocket smoke profiles pass; their low-load results are recorded in `load-testing/results/`. Controlled load and policy comparisons, resource limits and measurements, CI/CD, and Azure deployment remain outstanding. These checks are local smoke validation, not capacity results.
 
 ## Module guides
 

@@ -3,6 +3,12 @@ import { check } from 'k6';
 import { Counter } from 'k6/metrics';
 
 const successfulEchoes = new Counter('websocket_echo_success');
+const instanceCounters = {
+  server1: new Counter('websocket_echo_server1'),
+  server2: new Counter('websocket_echo_server2'),
+  server3: new Counter('websocket_echo_server3'),
+  server4: new Counter('websocket_echo_server4'),
+};
 const baseUrl = (__ENV.WS_URL || 'ws://localhost:8080/ws');
 const sessionHoldMs = Number(__ENV.SESSION_HOLD_MS || 2000);
 const profiles = {
@@ -12,6 +18,12 @@ const profiles = {
     { duration: '30s', target: 20 },
     { duration: '30s', target: 20 },
     { duration: '30s', target: 0 },
+  ],
+  comparison: [
+    { duration: '10s', target: 5 },
+    { duration: '20s', target: 20 },
+    { duration: '30s', target: 20 },
+    { duration: '10s', target: 0 },
   ],
   sustained: [
     { duration: '1m', target: 25 },
@@ -67,11 +79,12 @@ export default function () {
       });
       if (echoed) {
         successfulEchoes.add(1, { instance_id: message.instanceId });
+        instanceCounters[message.instanceId]?.add(1);
       }
       socket.setTimeout(() => socket.close(), sessionHoldMs);
     });
 
-    socket.setTimeout(() => socket.close(), 5000);
+    socket.setTimeout(() => socket.close(), sessionHoldMs + 5000);
   });
 
   check(response, { 'WebSocket upgrade succeeds': (res) => res && res.status === 101 });

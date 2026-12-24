@@ -3,6 +3,12 @@ import { check, sleep } from 'k6';
 import { Counter } from 'k6/metrics';
 
 const backendResponses = new Counter('backend_responses');
+const instanceCounters = {
+  server1: new Counter('http_backend_server1'),
+  server2: new Counter('http_backend_server2'),
+  server3: new Counter('http_backend_server3'),
+  server4: new Counter('http_backend_server4'),
+};
 const baseUrl = (__ENV.BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
 function instanceIdFrom(headers) {
   const key = Object.keys(headers).find((name) => name.toLowerCase() === 'x-scalesocket-instance');
@@ -15,6 +21,12 @@ const profiles = {
     { duration: '30s', target: 20 },
     { duration: '30s', target: 20 },
     { duration: '30s', target: 0 },
+  ],
+  comparison: [
+    { duration: '10s', target: 5 },
+    { duration: '20s', target: 20 },
+    { duration: '30s', target: 20 },
+    { duration: '10s', target: 0 },
   ],
   sustained: [
     { duration: '1m', target: 25 },
@@ -57,6 +69,7 @@ export default function () {
 
   if (instanceId) {
     backendResponses.add(1, { instance_id: instanceId });
+    instanceCounters[instanceId]?.add(1);
   }
 
   check(response, {

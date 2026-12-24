@@ -97,4 +97,4 @@ Round-robin selects the next backend for each new connection without considering
 - [x] Add least-connections comparison configuration.
 - [x] Validate both configs and observe four-way round-robin distribution.
 - [ ] Inspect logs during backend loss and reconnect behavior.
-- [ ] Record policy results under controlled load.
+- [x] Record initial policy results under a controlled 20-VU load; repeat with varied WebSocket lifetimes before drawing conclusions.

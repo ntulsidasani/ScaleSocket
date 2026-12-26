@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.18.0
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
+        working-directory: server
+      - name: Check JavaScript syntax
+        run: |
+          node --check src/server.js
+          node --check src/database.js
+        working-directory: server
+      - name: Validate Compose configuration
+        run: docker compose -f infrastructure/compose.yaml config -q
+      - name: Build application image
+        run: docker build -f infrastructure/Dockerfile -t scalesocket-server:ci .

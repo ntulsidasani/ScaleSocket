@@ -8,6 +8,8 @@ This module packages the Node.js server in a Docker image and runs four identica
 
 `Dockerfile` builds the server from the repository root context. `compose.yaml` runs four named server services and NGINX. Each server has a separate named volume mounted at `/app/data`, so SQLite files are not shared. Only NGINX publishes a host port (`8080`).
 
+Each server is capped at 192 MiB and 0.50 CPU; NGINX is capped at 64 MiB and 0.25 CPU. These local defaults bound aggregate container allocation to 832 MiB and 2.25 CPUs. They do not reserve capacity for Docker Desktop or the host, and should be tuned using observations on the actual machine. `init: true` forwards process signals and reaps child processes.
+
 From the repository root, start the round-robin stack with:
 
 ```sh
@@ -121,6 +123,6 @@ Compose creates a private network and registers service names in its internal DN
 - [x] Create private networking and expose only NGINX.
 - [x] Choose SQLite volume ownership and persistence semantics.
 - [x] Add health checks and restart policies.
-- [ ] Set realistic resource limits.
+- [x] Set initial conservative resource limits; tune from host-specific measurements.
 - [x] Verify build, startup, backend loss/recovery, and shutdown behavior.
 - [x] Record container CPU and memory samples alongside the initial local baseline runs.

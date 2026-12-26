@@ -5,6 +5,9 @@ x-server: &server
     context: ..
     dockerfile: infrastructure/Dockerfile
   restart: unless-stopped
+  mem_limit: 192m
+  cpus: 0.50
+  init: true
   expose:
     - "3000"
   networks:
@@ -55,6 +58,9 @@ services:
   nginx:
     image: nginx:1.28.0-alpine
     restart: unless-stopped
+    mem_limit: 64m
+    cpus: 0.25
+    init: true
     depends_on:
       server1:
         condition: service_healthy

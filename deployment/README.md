@@ -44,10 +44,10 @@ Depends on a validated server, NGINX, Compose stack, documented ports, health ch
 
 - Deployment notes or a runbook in this directory.
 - Optional `deployment/deploy.sh` for a carefully validated repeatable remote deploy.
-- Optional GitHub Actions workflow under `.github/workflows/` once CI/CD implementation is authorized as part of a later development phase.
+- Optional release/deployment workflow under `.github/workflows/` after target details and credentials are configured.
 - Optional environment example containing variable names and safe sample values only.
 
-No workflow, script, credential, or cloud resource is created in this documentation phase.
+The repository CI workflow in `.github/workflows/ci.yml` installs the locked Node dependencies, checks JavaScript syntax, validates the Compose file, and builds the application image on pushes and pull requests. It does not publish an image or deploy to Azure. Azure deployment still needs a chosen subscription, region, VM, DNS/TLS plan, and protected deployment credentials; none of those are present in this workspace, so no cloud resources or credential-dependent workflow have been created.
 
 ## Inputs and outputs
 
@@ -94,5 +94,6 @@ Inputs include an Azure subscription/region, VM image and size, SSH access, vers
 - [ ] Verify application health and restart behavior.
 - [ ] Measure CPU, memory, disk, and OOM/restart events.
 - [ ] Define and rehearse rollback.
-- [ ] Add CI/CD with least privilege, then validate a full release.
+- [x] Add CI validation for dependency install, syntax, Compose, and image build.
+- [ ] Add credentialed CD after Azure target and protected secrets are configured; validate a full release.
 - [ ] Clean up unused Azure resources and document actual costs.

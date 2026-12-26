@@ -39,11 +39,16 @@ const profiles = {
     { duration: '30s', target: 100 },
     { duration: '30s', target: 0 },
   ],
+  soak: [
+    { duration: '1m', target: 10 },
+    { duration: '30m', target: 10 },
+    { duration: '1m', target: 0 },
+  ],
 };
 const profileName = __ENV.PROFILE || 'smoke';
 
 if (!profiles[profileName]) {
-  throw new Error(`Unknown PROFILE '${profileName}'. Choose smoke, ramp, sustained, or stress.`);
+  throw new Error(`Unknown PROFILE '${profileName}'. Choose smoke, ramp, comparison, sustained, stress, or soak.`);
 }
 
 export const options = {

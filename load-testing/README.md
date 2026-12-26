@@ -40,7 +40,7 @@ Requires stable server endpoints, WebSocket message behavior, instance identific
 
 ## Current scenarios and how to run them
 
-`http.js` alternates ordinary static requests with health checks and records backend counts using the `X-ScaleSocket-Instance` header. `websocket.js` opens a connection, sends one JSON echo, checks the returned payload and instance ID, holds the session open, and closes it. `SESSION_HOLD_MS` accepts one duration or a comma-separated cycle of durations, such as `5000,15000,30000`. Both scripts provide `smoke`, `comparison`, `ramp`, `sustained`, and `stress` profiles; smoke is the default. The comparison profile ramps to 20 VUs and holds for 30 seconds. The sustained profile holds 25 VUs for five minutes after ramp-up. These are initial workloads, not workload models for the reference targets.
+`http.js` alternates ordinary static requests with health checks and records backend counts using the `X-ScaleSocket-Instance` header. `websocket.js` opens a connection, sends one JSON echo, checks the returned payload and instance ID, holds the session open, and closes it. `SESSION_HOLD_MS` accepts one duration or a comma-separated cycle of durations, such as `5000,15000,30000`. Both scripts provide `smoke`, `comparison`, `ramp`, `sustained`, `stress`, and `soak` profiles; smoke is the default. The comparison profile ramps to 20 VUs and holds for 30 seconds. The sustained profile holds 25 VUs for five minutes after ramp-up. Stress increases to 100 VUs over 90 seconds; soak warms to 10 VUs, holds for 30 minutes, then ramps down. These are initial workloads, not workload models for the reference targets. Run stress and soak only after smoke and sustained runs pass and the host has adequate headroom.
 
 Install k6 and record the output of `k6 version`, then run from the repository root:
 
@@ -124,7 +124,7 @@ These are experimental targets and may be incompatible with one another for a pa
 - [x] Record k6 version and run low-load smoke scenarios.
 - [x] Add HTTP and WebSocket test paths.
 - [x] Add gradual ramp and five-minute sustained profiles.
-- [ ] Add separate stress and optional soak runs.
+- [x] Add separate stress and optional soak profiles.
 - [x] Capture latency percentiles, throughput, and failures for low-load smoke runs.
 - [x] Retain and summarize CPU and memory samples alongside the initial baseline runs.
 - [x] Compare both NGINX policies under the same initial four-replica workload.
